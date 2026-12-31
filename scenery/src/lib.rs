@@ -4,6 +4,8 @@
 use serde::Deserialize;
 use std::collections::BTreeMap;
 
+mod houses;
+
 type Point = [f32; 3];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
@@ -50,6 +52,8 @@ struct City {
     models: BTreeMap<String, Vec<Shape>>,
     sites: BTreeMap<String, Vec<Site>>,
     rows: Vec<Row>,
+    architecture: houses::Architecture,
+    blocks: Vec<houses::Block>,
 }
 
 #[derive(Deserialize)]
@@ -260,6 +264,7 @@ impl City {
         let mut out = Vec::new();
         self.world.terrain(&mut out, Seed(self.seed))?;
         self.landmarks(&mut out)?;
+        self.houses(&mut out)?;
         Ok(out)
     }
 }

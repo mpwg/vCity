@@ -149,3 +149,105 @@ fn two_continuous_guardrails_and_deck_span_the_river() {
             && p.center[1] > 0.));
     }
 }
+
+#[test]
+fn a_row_of_houses_changes_with_the_number_of_upper_floors() {
+    let mut city = plan();
+    city["blocks"] = json!([city["blocks"][0]]);
+    city["blocks"][0][6] = json!(["wheat"]);
+    let roof = |data: &Value| {
+        let start = number(&data["blocks"][0][0][0]);
+        let length = number(&data["blocks"][0][2]);
+        let z = number(&data["blocks"][0][0][2]);
+        build(&data.to_string())
+            .unwrap()
+            .into_iter()
+            .filter(|p| {
+                p.kind == Kind::Roof
+                    && p.center[2] == z
+                    && p.center[0] > start
+                    && p.center[0] < start + length
+            })
+            .map(|p| p.center[1])
+            .collect::<Vec<_>>()
+    };
+    let original = roof(&city);
+    assert_eq!(
+        original.len() as u64,
+        city["blocks"][0][4].as_u64().unwrap()
+    );
+    let height = number(&city["architecture"]["floor"]);
+    let wheat = &mut city["architecture"]["styles"]["wheat"];
+    wheat[4] = json!(wheat[4].as_u64().unwrap() + 1);
+    let raised = roof(&city);
+    assert_eq!(original.len(), raised.len());
+    for (low, high) in original.iter().zip(raised) {
+        assert!((high - low - height).abs() < 0.001);
+    }
+}
+
+#[test]
+fn reject_invalid_facade_spacing() {
+    let mut city = plan();
+    city["architecture"]["bay"] = json!(0);
+    assert!(build(&city.to_string()).unwrap_err().contains("bay"));
+}
+
+#[test]
+fn houses_do_not_intrude_on_the_intersection() {
+    let mut city = plan();
+    city["blocks"][0][0][2] = json!(0);
+    let error = build(&city.to_string()).unwrap_err();
+    assert!(
+        error.contains("block") && error.contains("street"),
+        "{error}"
+    );
+}
+
+#[test]
+fn the_district_fills_each_quadrant_within_the_static_instance_budget() {
+    let parts = build(CITY).unwrap();
+    let city = plan();
+    let [x, z] = [
+        number(&city["world"]["extent"][0]),
+        number(&city["world"]["extent"][1]),
+    ];
+    for u in [-1., 1.] {
+        for v in [-1., 1.] {
+            assert!(parts.iter().any(|p| p.kind == Kind::Roof
+                && p.center[0] * u > x / 2.
+                && p.center[2] * v > z / 2.));
+        }
+    }
+    assert!(parts.len() <= 35_000, "{} instances", parts.len());
+    println!("{} static instances", parts.len());
+}
+
+#[test]
+fn the_ground_floors_of_adjacent_blocks_do_not_overlap() {
+    let city = plan();
+    let height = number(&city["architecture"]["retail"]);
+    let houses = build(CITY)
+        .unwrap()
+        .into_iter()
+        .filter(|p| p.kind == Kind::Box && p.size[1] == height && p.center[1] == height / 2.)
+        .map(|p| {
+            let [w, _, d] = p.size;
+            let (s, c) = p.yaw.sin_cos();
+            (
+                p.center,
+                (w * c.abs() + d * s.abs()) / 2.,
+                (w * s.abs() + d * c.abs()) / 2.,
+            )
+        })
+        .collect::<Vec<_>>();
+    assert!(!houses.is_empty());
+    for (i, (a, ax, az)) in houses.iter().enumerate() {
+        for (b, bx, bz) in &houses[i + 1..] {
+            assert!(
+                (a[0] - b[0]).abs() >= ax + bx || (a[2] - b[2]).abs() >= az + bz,
+                "buildings at {a:?} and {b:?} intersect"
+            );
+        }
+    }
+}
