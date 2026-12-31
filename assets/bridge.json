@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "camera": {
-    "target": [13,0,9], "yaw": 22, "tilt": 48, "height": 111,
+    "target": [13,0,9], "yaw": 22, "tilt": 48, "height": 122,
     "zoom_bounds": [38,176], "tilt_bounds": [32,89.9], "pan_bound": 72,
     "sun":[-0.64,1.0,0.42], "shadow_span": 235
   },

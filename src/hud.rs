@@ -118,7 +118,10 @@ impl Hud<'_> {
             let a = project(x, z, 0.);
             let b = project(x, end, 0.);
             let width = (a - project(r.through_x, z, 0.)).length() * 0.77;
-            let color = Color::from_rgb(255, 194, 44);
+            let [_, red, green, blue] = u32::from_str_radix(&r.lane_highlight, 16)
+                .unwrap()
+                .to_be_bytes();
+            let color = Color::from_rgb(red, green, blue);
             let axis = (b - a).normalized();
             let cross = axis.rot90();
             for side in [-1., 1.] {
@@ -143,7 +146,10 @@ impl Hud<'_> {
                     (2., INK),
                 );
             }
-            let at = b + cross * u * 3.65;
+            let mut at = b + cross * u * 3.65;
+            if at.y > size.y - self.ui.margin - self.ui.top - u * 1.65 {
+                at = b - cross * u * 3.65;
+            }
             self.fill(Rect::from_center_size(at, vec2(u * 4., u * 1.85)), 8., INK);
             self.text(
                 at,
@@ -383,7 +389,6 @@ impl Hud<'_> {
         self.card(rect(x, top, w, tall));
         let a = x + m;
         let z = x + w - m;
-        let center = (a + z) * 0.5;
         let t = top + m;
         self.left(a, t + g * 0.4, 11., "ALTSTADTBRÜCKE    /    SÜD", SUN);
         self.left(a, t + g * 3., 22., "Linksabbieger", WHITE);
@@ -546,7 +551,6 @@ impl Hud<'_> {
                 SOFT,
             );
         }
-        let _ = center;
     }
     fn results(&mut self, s: &Session, size: Vec2) {
         let u = self.ui;
@@ -627,46 +631,62 @@ pub fn paint(ctx: &Context, s: &Session, size: Vec2, cursor: Vec2) -> Hits {
 #[cfg(test)]
 mod tests {
     use super::*;
-    #[test]
-    fn both_tools_and_live_lane_handle_remain_reachable() {
-        let ctx = Context::default();
-        let session = Session::new(
+    fn morning() -> Session {
+        Session::new(
             vcity::view::View::parse(include_str!("../assets/bridge.json")).unwrap(),
             vcity_sim::Sim::new(include_str!("../assets/traffic.json")).unwrap(),
-        );
-        for size in [
-            Vec2::from(session.view.ui.window),
-            Vec2::new(MIN_WIDTH, MIN_HEIGHT),
-        ] {
-            let screen = Rect::from_min_size(Pos2::ZERO, egui::vec2(size.x, size.y));
-            let mut output = ctx.run_pass(
-                egui::RawInput {
-                    screen_rect: Some(screen),
-                    ..Default::default()
-                },
-                |ctx| {
-                    let hits = paint(ctx, &session, size, Vec2::ZERO);
-                    for a in [
-                        Action::Green(1),
-                        Action::Lane(1),
-                        Action::Play,
-                        Action::Above,
-                        Action::DragLane,
-                    ] {
-                        let hit = hits
-                            .0
-                            .iter()
-                            .find(|(_, id)| *id == a)
-                            .unwrap_or_else(|| panic!("missing {a:?}"));
-                        assert!(screen.contains_rect(hit.0), "{a:?}");
+        )
+    }
+
+    fn check_targets(s: &Session, size: Vec2, actions: &[Action]) {
+        let ctx = Context::default();
+        let screen = Rect::from_min_size(Pos2::ZERO, egui::vec2(size.x, size.y));
+        let mut output = ctx.run_pass(
+            egui::RawInput {
+                screen_rect: Some(screen),
+                ..Default::default()
+            },
+            |ctx| {
+                let hits = paint(ctx, s, size, Vec2::ZERO);
+                for &action in actions {
+                    let &(r, _) = hits
+                        .0
+                        .iter()
+                        .find(|(_, id)| *id == action)
+                        .unwrap_or_else(|| panic!("missing {action:?}"));
+                    assert!(screen.contains_rect(r), "{action:?}");
+                    for y in [r.top() + 1., r.center().y, r.bottom() - 1.] {
                         assert_eq!(
-                            hits.at(Vec2::new(hit.0.center().x, hit.0.center().y)),
-                            Some(a)
+                            hits.at(Vec2::new(r.center().x, y)),
+                            Some(action),
+                            "{action:?} at {r:?} for {size}"
                         );
                     }
-                },
-            );
-            output.textures_delta.clear();
+                }
+            },
+        );
+        output.textures_delta.clear();
+    }
+
+    #[test]
+    fn both_tools_and_live_lane_handle_remain_reachable() {
+        let s = morning();
+        for size in [
+            Vec2::from(s.view.ui.window),
+            Vec2::new(MIN_WIDTH, MIN_HEIGHT),
+        ] {
+            check_targets(&s, size, &[Green(1), Lane(1), Play, Above, DragLane]);
         }
+    }
+
+    #[test]
+    fn longest_lane_handle_clears_toolbar_in_both_views() {
+        let mut s = morning();
+        s.command(Lane(4));
+        let size = Vec2::new(MIN_WIDTH, MIN_HEIGHT);
+        check_targets(&s, size, &[DragLane, Accept]);
+        s.command(Above);
+        s.advance(1.);
+        check_targets(&s, size, &[DragLane, Accept]);
     }
 }

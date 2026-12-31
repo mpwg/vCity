@@ -83,7 +83,7 @@ impl Session {
                 if self.above {
                     goal.yaw = 0.;
                     goal.tilt = goal.tilt_bounds[1];
-                    goal.target[2] = self.view.road.halt_z + limits.max_lane as f32 * 0.34;
+                    goal.target[2] = self.view.road.halt_z + limits.max_lane as f32 * 0.40;
                 }
                 self.transition = Some(goal);
             }
