@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 mod hud;
+#[cfg(test)]
+mod preview;
 use egui::{Context, Pos2, RawInput, Rect};
 use glam::Vec2;
 use std::{
