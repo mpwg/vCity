@@ -55,6 +55,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         drag: None,
         hits: Default::default(),
         hidden: false,
+        profile: std::env::var_os("VCITY_PROFILE").map(|_| Vec::with_capacity(360)),
     };
     EventLoop::new()?.run_app(&mut app)?;
     Ok(())
@@ -185,6 +186,7 @@ struct App {
     drag: Option<Drag>,
     hits: hud::Hits,
     hidden: bool,
+    profile: Option<Vec<f32>>,
 }
 impl ApplicationHandler for App {
     fn resumed(&mut self, e: &ActiveEventLoop) {
@@ -216,6 +218,11 @@ impl ApplicationHandler for App {
         };
         let screen = d.screen();
         let game = &mut self.game;
+        // A sleeping window gets one redraw for input even when time is paused.
+        if !matches!(event, WindowEvent::RedrawRequested) && !game.needs_frame() {
+            self.last = Instant::now();
+            d.window.request_redraw();
+        }
         match event {
             WindowEvent::CloseRequested => e.exit(),
             WindowEvent::Focused(false) => {
@@ -223,6 +230,9 @@ impl ApplicationHandler for App {
             }
             WindowEvent::Occluded(hidden) => {
                 self.hidden = hidden;
+                if !hidden {
+                    d.window.request_redraw();
+                }
                 self.last = Instant::now();
             }
             WindowEvent::Resized(sz) if sz.width > 0 && sz.height > 0 => {
@@ -237,7 +247,26 @@ impl ApplicationHandler for App {
                     && d.window.inner_size().height > 0 =>
             {
                 let now = Instant::now();
-                game.advance((now - self.last).as_secs_f32());
+                let dt = (now - self.last).as_secs_f32();
+                if let Some(samples) = &mut self.profile
+                    && !game.game.paused
+                    && !game.game.sim.finished()
+                {
+                    samples.push(dt * 1000.);
+                    if samples.len() == 360 {
+                        let data = &mut samples[60..];
+                        data.sort_unstable_by(f32::total_cmp);
+                        eprintln!(
+                            "300 Bildintervalle · {} × {} · Median {:.2} ms · P95 {:.2} ms",
+                            d.config.width,
+                            d.config.height,
+                            data[data.len() / 2],
+                            data[data.len() * 95 / 100]
+                        );
+                        self.profile = None;
+                    }
+                }
+                game.advance(dt);
                 self.last = now;
                 d.frame(game, &self.fleet, self.cursor, &mut self.hits);
             }
@@ -361,12 +390,17 @@ impl ApplicationHandler for App {
     fn about_to_wait(&mut self, e: &ActiveEventLoop) {
         if let Some(d) = &self.display
             && !self.hidden
+            && d.window.inner_size().width > 0
+            && d.window.inner_size().height > 0
+            && self.game.needs_frame()
         {
             let deadline = self.last + Duration::from_secs_f64(1. / 60.);
             if Instant::now() >= deadline {
                 d.window.request_redraw();
+                e.set_control_flow(ControlFlow::Wait);
+            } else {
+                e.set_control_flow(ControlFlow::WaitUntil(deadline));
             }
-            e.set_control_flow(ControlFlow::WaitUntil(deadline));
         } else {
             e.set_control_flow(ControlFlow::Wait)
         }

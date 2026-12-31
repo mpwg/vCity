@@ -128,6 +128,11 @@ impl Session {
         p.lane = (base + steps * limits.lane_step).min(limits.max_lane);
         self.game.edit(p);
     }
+    pub fn needs_frame(&self) -> bool {
+        self.transition.is_some()
+            || (!self.game.sim.finished() && (!self.game.paused || self.game.projection.is_none()))
+    }
+
     pub fn advance(&mut self, dt: f32) {
         self.game.advance(dt, &self.view.ui.speed);
         if let Some(t) = &self.transition {
@@ -153,6 +158,30 @@ impl Session {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn paused_session_sleeps_except_while_the_view_or_forecast_changes() {
+        let view = View::parse(include_str!("../assets/bridge.json")).unwrap();
+        let sim = Sim::new(include_str!("../assets/traffic.json")).unwrap();
+        let mut s = Session::new(view, sim);
+        assert!(s.needs_frame());
+        s.command(Action::Play);
+        assert!(!s.needs_frame());
+        s.command(Action::Above);
+        assert!(s.needs_frame());
+        for _ in 0..120 {
+            s.advance(1. / 60.);
+        }
+        assert!(!s.needs_frame());
+        assert_eq!(s.game.sim.seconds(), 0.);
+        s.command(Action::Lane(1));
+        assert!(s.needs_frame());
+        s.command(Action::Restart);
+        while !s.game.sim.finished() {
+            s.advance(0.1);
+        }
+        assert!(!s.needs_frame());
+    }
+
     #[test]
     fn drag_snaps_to_valid_length_and_charges_only_on_approval() {
         let view = View::parse(include_str!("../assets/bridge.json")).unwrap();
