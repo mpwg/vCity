@@ -106,7 +106,7 @@ fn render_complete_scene() {
     for row in mapped.chunks_exact(stride as usize) {
         pixels.extend_from_slice(&row[..row_bytes as usize]);
     }
-    for p in pixels.chunks_exact_mut(4) {
+    for p in pixels.as_chunks_mut::<4>().0 {
         p.swap(0, 2);
     }
 
@@ -118,7 +118,7 @@ fn render_complete_scene() {
         .enumerate()
         .step_by(12)
     {
-        for (x, p) in row.chunks_exact(4).enumerate().step_by(12) {
+        for (x, p) in row.as_chunks::<4>().0.iter().enumerate().step_by(12) {
             match hits.at(Vec2::new(x as f32, y as f32) / scale) {
                 Some(Action::Accept) if p[0] > 230 && p[1] > 155 && p[2] < 110 => gold += 1,
                 None => {
