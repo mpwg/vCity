@@ -7,6 +7,7 @@ struct Frame {
 @group(0) @binding(0) var<uniform> frame: Frame;
 @group(0) @binding(1) var shade: texture_depth_2d;
 @group(0) @binding(2) var filtering: sampler_comparison;
+override srgb_target: bool = true;
 struct Model {
     @location(0) pos: vec3f,
     @location(1) normal: vec3f,
@@ -21,6 +22,32 @@ fn rotate(p:vec3f,yaw:vec2f) -> vec3f {
 fn world(p: Model) -> vec4f {
     return vec4f(p.center + rotate(p.pos*p.size,p.yaw),1.);
 }
+fn normal(p: Model) -> vec3f {
+    return normalize(rotate(p.normal/p.size,p.yaw));
+}
+fn lighting(n: vec3f, direct: f32) -> vec3f {
+    let ambient=vec3f(.45,.51,.61)*(.86+.14*n.y);
+    return ambient+vec3f(.81,.72,.56)*direct;
+}
+
+// Each face has a constant normal and tint. Shade it before rasterization on tablets.
+struct LitVertex {
+    @builtin(position) pos: vec4f,
+    @location(0) color: vec3f,
+}
+@vertex fn tablet_vs(p: Model) -> LitVertex {
+    let n=normal(p);
+    let lambert=max(0.,dot(frame.sun.xyz,n));
+    var c=pow(p.color.rgb,vec3f(2.2))*lighting(n,lambert);
+    if !srgb_target {
+        c=select(1.055*pow(c,vec3f(1./2.4))-.055,12.92*c,c<=vec3f(.0031308));
+    }
+    return LitVertex(frame.camera*world(p),c);
+}
+@fragment fn tablet_fs(p: LitVertex) -> @location(0) vec4f {
+    return vec4f(p.color,1.);
+}
+
 @vertex fn shadow(p:Model) -> @builtin(position) vec4f {
     return frame.sun_camera*world(p);
 }
@@ -35,7 +62,7 @@ struct Surface {
     var out: Surface;
     out.pos=frame.camera*v;
     out.light=(frame.sun_camera*v).xyz;
-    out.normal=normalize(rotate(p.normal/p.size,p.yaw));
+    out.normal=normal(p);
     out.albedo=pow(p.color.rgb,vec3f(2.2));
     return out;
 }
@@ -51,8 +78,6 @@ struct Surface {
         }
     }
     let lit=mix(1.,k/9.,smoothstep(0.,.04,min(min(uv.x,uv.y),1.-max(uv.x,uv.y))));
-    let ambient=vec3f(.45,.51,.61)*(.86+.14*s.normal.y);
-    let sunlight=vec3f(.81,.72,.56)*lit*lambert;
-    let c=s.albedo*(ambient+sunlight);
+    let c=s.albedo*lighting(s.normal,lit*lambert);
     return vec4f(c,1.);
 }
