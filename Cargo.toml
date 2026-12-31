@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["."]
+members = [".", "sim", "xtask", "scenery"]
 
 [workspace.package]
 version = "0.1.0"
@@ -13,18 +13,17 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 
-[lib]
-crate-type = ["cdylib", "rlib"]
-
 [dependencies]
+vcity-scenery = { path = "scenery" }
+vcity-sim = { path = "sim" }
 bytemuck = { version = "1.25", features = ["derive"] }
 egui = { version = "0.38.1", features = ["bytemuck"] }
 glam = "0.34.4"
 pollster = "1.0.3"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-wgpu = { version = "31.0.1", default-features = false, features = ["std", "metal", "vulkan", "wgsl"] }
-winit = { version = "0.30.13", default-features = false, features = ["rwh_06", "android-native-activity"] }
+wgpu = { version = "31.0.1", default-features = false, features = ["std", "metal", "wgsl"] }
+winit = { version = "0.30.13", default-features = false, features = ["rwh_06"] }
 
 [profile.dev.package."*"]
 opt-level = 2

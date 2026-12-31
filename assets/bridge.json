@@ -8,7 +8,7 @@
   "road": {
     "extent": 225, "north_south_width": 12, "east_west_width": 10, "pavement": 3,
     "halt_z": 10, "halt_x": 11, "turn_x": 0.0, "through_x": 3.8, "cross_z": 2.2,
-    "taper": 12, "stripe_interval": 6, "crosswalk": 2.8, "lamp_interval": 28,
+    "taper": 9, "stripe_interval": 6, "crosswalk": 2.8, "lamp_interval": 28,
     "asphalt": "555b62", "curb": "d4cfc2", "paving": "c1bdb5",
     "line": "f5f2de", "lane_highlight": "ffbf39", "post": "344654"
   },

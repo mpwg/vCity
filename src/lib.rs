@@ -1,2 +1,4 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+pub mod geometry;
 pub mod view;
+pub mod render;
