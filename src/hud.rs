@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+use crate::controls::{Action, Session};
 use egui::{Context, Pos2, Rect};
 use glam::Vec2;
-use vcity::controls::{Action, Session};
 pub const MIN_WIDTH: f32 = 1024.;
 pub const MIN_HEIGHT: f32 = 668.;
 #[derive(Default)]
@@ -15,9 +15,9 @@ impl Hits {
             .map(|(_, a)| *a)
     }
 }
+use crate::view::Layout;
 use Action::*;
 use egui::{Align2, Color32 as Color, FontId, Painter, StrokeKind, pos2, vec2};
-use vcity::view::Layout;
 use vcity_sim::Works;
 const INK: Color = Color::from_rgb(22, 39, 52);
 const CARD: Color = Color::from_rgb(29, 48, 62);
@@ -161,7 +161,7 @@ impl Hud<'_> {
             self.hits.0.push((rr, DragLane));
         }
         for bus in g.sim.vehicles().filter(|v| v.bus) {
-            let (pos, _) = vcity::street::pose(r, bus);
+            let (pos, _) = crate::street::pose(r, bus);
             let at = project(pos.x, pos.y, r.crosswalk);
             let center = at + vec2(u * 1.85, -u * 1.35);
             self.p.line_segment([at, center], (2., INK));
@@ -679,7 +679,7 @@ mod tests {
     use super::*;
     fn morning() -> Session {
         Session::new(
-            vcity::view::View::parse(include_str!("../assets/bridge.json")).unwrap(),
+            crate::view::View::parse(include_str!("../assets/bridge.json")).unwrap(),
             vcity_sim::Sim::new(include_str!("../assets/traffic.json")).unwrap(),
         )
     }
