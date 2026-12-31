@@ -37,18 +37,50 @@ fn attachment(d: &Device, format: TextureFormat, size: Extent3d, shadow: bool) -
 }
 fn pipeline(d: &Device, format: TextureFormat, shadow: bool) -> RenderPipeline {
     let module = d.create_shader_module(include_wgsl!("city.wgsl"));
-    d.create_render_pipeline(&RenderPipelineDescriptor{
-        label:Some(if shadow{"Sun"}else{"City"}),layout:None,
-        vertex:VertexState{module:&module,entry_point:Some(if shadow{"shadow"}else{"vs"}),compilation_options:Default::default(),
-            buffers:&[
-              Some(VertexBufferLayout{array_stride:std::mem::size_of::<crate::geometry::Vertex>() as u64, step_mode:VertexStepMode::Vertex,attributes:&vertex_attr_array![0=>Float32x3,1=>Float32x3]}),
-              Some(VertexBufferLayout{array_stride:std::mem::size_of::<Object>() as u64,step_mode:VertexStepMode::Instance,attributes:&vertex_attr_array![2=>Float32x3,3=>Float32x3,4=>Float32x2,5=>Unorm8x4]})
-            ]},
-        primitive:PrimitiveState{cull_mode:Some(Face::Back),..Default::default()},
-        depth_stencil:Some(DepthStencilState{format:DEPTH,depth_write_enabled:Some(true),depth_compare:Some(CompareFunction::LessEqual),stencil:Default::default(),bias:Default::default()}),
-        multisample:MultisampleState{count:if shadow{1}else{SAMPLES},..Default::default()},
-        fragment:(!shadow).then_some(FragmentState{module:&module,entry_point:Some("fs"),targets:&[Some(format.into())],compilation_options:Default::default()}),
-        multiview_mask:None,cache:None
+    let buffers = [
+        Some(VertexBufferLayout {
+            array_stride: std::mem::size_of::<crate::geometry::Vertex>() as u64,
+            step_mode: VertexStepMode::Vertex,
+            attributes: &vertex_attr_array![0 => Float32x3, 1 => Float32x3],
+        }),
+        Some(VertexBufferLayout {
+            array_stride: std::mem::size_of::<Object>() as u64,
+            step_mode: VertexStepMode::Instance,
+            attributes: &vertex_attr_array![2 => Float32x3, 3 => Float32x3, 4 => Float32x2, 5 => Unorm8x4],
+        }),
+    ];
+    d.create_render_pipeline(&RenderPipelineDescriptor {
+        label: Some(if shadow { "Sun" } else { "City" }),
+        layout: None,
+        vertex: VertexState {
+            module: &module,
+            entry_point: Some(if shadow { "shadow" } else { "vs" }),
+            compilation_options: Default::default(),
+            buffers: &buffers,
+        },
+        primitive: PrimitiveState {
+            cull_mode: Some(Face::Back),
+            ..Default::default()
+        },
+        depth_stencil: Some(DepthStencilState {
+            format: DEPTH,
+            depth_write_enabled: Some(true),
+            depth_compare: Some(CompareFunction::LessEqual),
+            stencil: Default::default(),
+            bias: Default::default(),
+        }),
+        multisample: MultisampleState {
+            count: if shadow { 1 } else { SAMPLES },
+            ..Default::default()
+        },
+        fragment: (!shadow).then_some(FragmentState {
+            module: &module,
+            entry_point: Some("fs"),
+            targets: &[Some(format.into())],
+            compilation_options: Default::default(),
+        }),
+        multiview_mask: None,
+        cache: None,
     })
 }
 struct Batch {

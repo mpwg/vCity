@@ -96,7 +96,7 @@ mod tests {
         for kind in KINDS {
             let vertices = mesh(kind);
             assert!(vertices.len() >= 12);
-            for t in vertices.chunks_exact(3) {
+            for t in vertices.as_chunks::<3>().0 {
                 let a = Vec3::from(t[0].xyz);
                 let normal = (Vec3::from(t[1].xyz) - a)
                     .cross(Vec3::from(t[2].xyz) - a)
