@@ -1,7 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //! Static scenery in metres, with Y up and north along negative Z.
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+use serde::Deserialize;
+use std::collections::BTreeMap;
+
+type Point = [f32; 3];
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
 pub enum Kind {
     Box,
     Sphere,
@@ -18,10 +24,6 @@ pub struct Part {
     pub yaw: f32,
     pub color: u32,
 }
-
-use serde::Deserialize;
-
-type Point = [f32; 3];
 
 #[derive(Clone, Copy, Deserialize)]
 #[serde(try_from = "String")]
@@ -45,6 +47,9 @@ struct City {
     units: String,
     seed: u32,
     world: World,
+    models: BTreeMap<String, Vec<Shape>>,
+    sites: BTreeMap<String, Vec<Site>>,
+    rows: Vec<Row>,
 }
 
 #[derive(Deserialize)]
@@ -145,7 +150,106 @@ impl World {
     }
 }
 
+// Tuple shapes keep the repeated model data compact. Angles in the file
+// are degrees, spacing is measured in world metres along local +X.
+#[derive(Deserialize)]
+struct Shape(Kind, Point, Point, Paint);
+#[derive(Deserialize)]
+struct Site(Point, f32, f32);
+#[derive(Deserialize)]
+struct Row(String, Point, f32, f32, u16, f32);
+
+#[derive(Clone, Copy)]
+struct Frame {
+    origin: Point,
+    yaw: f32,
+}
+
+impl Frame {
+    fn at(self, [x, y, z]: Point) -> Self {
+        let [a, b, c] = self.origin;
+        let (s, t) = self.yaw.sin_cos();
+        Self {
+            origin: [a + x * t + z * s, b + y, c - x * s + z * t],
+            ..self
+        }
+    }
+
+    fn emit(self, out: &mut Vec<Part>, kind: Kind, size: Point, paint: Paint) {
+        out.push(Part {
+            kind,
+            center: self.origin,
+            size,
+            yaw: self.yaw,
+            color: paint.0,
+        });
+    }
+}
+
 impl City {
+    fn place(
+        &self,
+        out: &mut Vec<Part>,
+        frame: Frame,
+        name: &str,
+        scale: f32,
+    ) -> Result<(), String> {
+        let shapes = self
+            .models
+            .get(name)
+            .ok_or_else(|| format!("unknown model '{name}'"))?;
+        if !frame.yaw.is_finite() || !(scale > 0. && scale.is_finite()) {
+            return Err(format!("invalid orientation or scale of '{name}'"));
+        }
+        let [x, z] = self.world.extent;
+        for &Shape(kind, center, size, paint) in shapes {
+            let at = frame.at(center.map(|v| v * scale));
+            let scaled = size.map(|v| v * scale);
+            if !(at.origin[0].abs() <= x
+                && at.origin[2].abs() <= z
+                && at.origin[1].is_finite()
+                && scaled.iter().all(|v| v.is_finite() && *v > 0.))
+            {
+                return Err(format!("invalid placement of '{name}' at {:?}", at.origin));
+            }
+            at.emit(out, kind, scaled, paint);
+        }
+        Ok(())
+    }
+
+    fn landmarks(&self, out: &mut Vec<Part>) -> Result<(), String> {
+        for (name, shapes) in &self.models {
+            if shapes.is_empty()
+                || shapes.iter().any(|Shape(_, center, size, _)| {
+                    center.iter().any(|v| !v.is_finite())
+                        || size.iter().any(|v| !v.is_finite() || *v <= 0.)
+                })
+            {
+                return Err(format!("invalid model '{name}'"));
+            }
+        }
+        for (name, instances) in &self.sites {
+            for &Site(origin, angle, scale) in instances {
+                let frame = Frame {
+                    origin,
+                    yaw: angle.to_radians(),
+                };
+                self.place(out, frame, name, scale)?;
+            }
+        }
+        for Row(name, origin, angle, scale, count, spacing) in &self.rows {
+            let frame = Frame {
+                origin: *origin,
+                yaw: angle.to_radians(),
+            };
+            for i in 0..*count {
+                let at = frame.at([f32::from(i) * spacing, 0., 0.]);
+                self.place(out, at, name, *scale)?;
+            }
+        }
+        Ok(())
+    }
+
     fn parts(&self) -> Result<Vec<Part>, String> {
         if self.version != 1 {
             return Err(format!("unsupported version {}", self.version));
@@ -155,6 +259,7 @@ impl City {
         }
         let mut out = Vec::new();
         self.world.terrain(&mut out, Seed(self.seed))?;
+        self.landmarks(&mut out)?;
         Ok(out)
     }
 }

@@ -85,3 +85,67 @@ fn invalid_surface_tint_points_to_its_source() {
         "{error}"
     );
 }
+
+#[test]
+fn copies_follow_their_local_axis_and_keep_the_model_origin_when_scaled() {
+    let mut city = plan();
+    let x = number(&city["world"]["extent"][0]) / 2.;
+    let z = number(&city["world"]["extent"][1]) / 2.;
+    city["models"]["probe"] = json!([["box", [1, 2, 3], [2, 4, 6], "aabbcc"]]);
+    city["rows"] = json!([["probe", [x, 0, z], 90, 2, 2, 5]]);
+    let parts = build(&city.to_string()).unwrap();
+    let probes = parts
+        .iter()
+        .filter(|p| p.color == 0xaabbcc)
+        .collect::<Vec<_>>();
+    assert_eq!(probes.len(), 2);
+    assert_eq!(probes[0].center, [x + 6., 4., z - 2.]);
+    assert_eq!(probes[1].center, [x + 6., 4., z - 7.]);
+    assert_eq!(probes[1].size, [4., 8., 12.]);
+    assert_eq!(probes[1].yaw, std::f32::consts::FRAC_PI_2);
+}
+
+#[test]
+fn missing_models_are_identified_by_name() {
+    let mut city = plan();
+    city["sites"]["lost"] = json!([[[0, 0, 0], 0, 1]]);
+    let error = build(&city.to_string()).unwrap_err();
+    assert!(
+        error.contains("city.json") && error.contains("lost"),
+        "{error}"
+    );
+}
+
+#[test]
+fn negative_sizes_fail_before_upload() {
+    let mut city = plan();
+    city["models"]["invalid_square"] = json!([["box", [0, 0, 0], [1, -1, 1], "aabbcc"]]);
+    let error = build(&city.to_string()).unwrap_err();
+    assert!(error.contains("invalid_square"), "{error}");
+}
+
+#[test]
+fn two_continuous_guardrails_and_deck_span_the_river() {
+    let city = plan();
+    let world = &city["world"];
+    let river = &world["river"];
+    let span = number(&river["south"]) - number(&river["north"]);
+    let middle = number(&river["north"]) + span / 2.;
+    let half_width = number(&world["street_limits"][0]);
+    let ground = number(&world["ground"]);
+    let parts = build(CITY).unwrap();
+    let spans = parts
+        .iter()
+        .filter(|p| p.center[2] == middle && p.size[2] >= span)
+        .collect::<Vec<_>>();
+    assert!(
+        spans
+            .iter()
+            .any(|p| p.size[0] == 2. * half_width && p.center[1] + p.size[1] / 2. <= ground)
+    );
+    for side in [-1., 1.] {
+        assert!(spans.iter().any(|p| p.center[0] * side > half_width * 0.95
+            && p.center[0].abs() < half_width
+            && p.center[1] > 0.));
+    }
+}
