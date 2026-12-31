@@ -17,7 +17,7 @@ license.workspace = true
 vcity-scenery = { path = "scenery" }
 vcity-sim = { path = "sim" }
 bytemuck = { version = "1.25", features = ["derive"] }
-egui = { version = "0.38.1", features = ["bytemuck"] }
+egui = { version = "0.38.1", features = ["bytemuck","default_fonts"] }
 glam = "0.34.4"
 pollster = "1.0.3"
 serde = { version = "1", features = ["derive"] }
