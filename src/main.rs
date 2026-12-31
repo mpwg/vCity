@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 mod hud;
+mod instance;
 #[cfg(test)]
 mod preview;
 use egui::{Context, Pos2, RawInput, Rect};
@@ -35,6 +36,9 @@ fn assets() -> Result<PathBuf, String> {
     Ok(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("assets"))
 }
 fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let Some(_session_lock) = instance::acquire()? else {
+        return Ok(());
+    };
     let dir = assets()?;
     let read =
         |name: &str| std::fs::read_to_string(dir.join(name)).map_err(|e| format!("{name} · {e}"));
