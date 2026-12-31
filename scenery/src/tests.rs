@@ -251,3 +251,41 @@ fn the_ground_floors_of_adjacent_blocks_do_not_overlap() {
         }
     }
 }
+
+#[test]
+fn the_silhouette_has_a_landmark_higher_than_the_surrounding_roofs() {
+    let parts = build(CITY).unwrap();
+    let top = |p: &Part| p.center[1] + p.size[1] / 2.;
+    let ridge = parts
+        .iter()
+        .filter(|p| p.kind == Kind::Roof)
+        .map(top)
+        .fold(0., f32::max);
+    assert!(
+        parts
+            .iter()
+            .any(|p| p.kind == Kind::Pyramid && top(p) > ridge * 1.35)
+    );
+}
+
+#[test]
+fn the_avenues_remain_clear_of_tree_crowns() {
+    let city = plan();
+    let limits = &city["world"]["street_limits"];
+    let parts = build(CITY).unwrap();
+    let trees = parts.iter().filter(|p| {
+        p.kind == Kind::Sphere
+            && p.center[1] > number(&city["architecture"]["floor"])
+            && p.size[1] > number(&city["architecture"]["floor"])
+    });
+    assert!(trees.clone().count() > 0);
+    for tree in trees {
+        let radius = tree.size[0].max(tree.size[2]) / 2.;
+        assert!(
+            tree.center[0].abs() - radius >= number(&limits[0])
+                && tree.center[2].abs() - radius >= number(&limits[1]),
+            "intrusion at {:?}",
+            tree.center
+        );
+    }
+}
