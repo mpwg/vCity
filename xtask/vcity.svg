@@ -1,0 +1,25 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="sea" x1="0" x2=".4" y1="0" y2="1">
+      <stop stop-color="#59a9ac"/><stop offset="1" stop-color="#19556b"/>
+    </linearGradient>
+  </defs>
+  <rect x="14" y="14" width="228" height="228" rx="50" fill="url(#sea)"/>
+  <path fill="#103d4e" opacity=".58" d="M37 151l91 46 91-46 23 22v19a50 50 0 0 1-50 50h-63z"/>
+  <path fill="#275b5c" d="M37 140h182v14l-91 46-91-46z"/>
+  <path fill="#a4c577" d="M37 140l91-46 91 46-91 46z"/>
+  <path fill="#2c6858" d="M73 135l73-25 43 26-61 34z"/>
+  <path fill="#fff2ce" d="M90 63l38-19 38 19-38 19z"/>
+  <path fill="#e1ae78" d="M90 63l38 19v70l-38-19z"/>
+  <path fill="#39768a" d="M166 63l-38 19v70l38-19z"/>
+  <path d="M135 90l24-12m-24 26 24-12m-24 26 24-12m-24 26 24-12" stroke="#173f59" stroke-width="7"/>
+  <path d="M97 78l24 12M97 92l24 12m-24 2 24 12" stroke="#fff1ce" stroke-width="7"/>
+  <path fill="#ffe5ab" d="M64 118l27-14 27 14-27 14z"/>
+  <path fill="#ef8556" d="M64 118l27 14v25l-27-14z"/>
+  <path fill="#b34735" d="M118 118l-27 14v25l27-14z"/>
+  <path fill="#ffe5ab" d="M139 110l27-14 27 14-27 14z"/>
+  <path fill="#ef8556" d="M139 110l27 14v33l-27-14z"/>
+  <path fill="#b34735" d="M193 110l-27 14v33l27-14z"/>
+  <path fill="none" stroke="#fff6d8" stroke-linecap="round" stroke-width="9" d="M55 170l73 37 73-37"/>
+</svg>
