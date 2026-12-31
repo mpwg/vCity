@@ -375,3 +375,28 @@ fn an_unaffordable_extension_is_rejected_even_with_a_valid_signal_change() {
     })
     .unwrap();
 }
+
+#[test]
+fn the_old_taper_must_empty_before_its_markings_move() {
+    let mut scene: serde_json::Value = serde_json::from_str(SCENE).unwrap();
+    scene["initial"]["south"]
+        .as_array_mut()
+        .unwrap()
+        .truncate(7);
+    let mut sim = Sim::new(&scene.to_string()).unwrap();
+    let partial = *sim
+        .vehicles()
+        .find(|v| v.turn_fraction > 0. && v.turn_fraction < 1.)
+        .unwrap();
+    sim.apply(Plan {
+        lane: sim.limits().max_lane,
+        ..sim.plan()
+    })
+    .unwrap();
+    let elapsed = sim.limits().marking_seconds + 1;
+    advance(&mut sim, elapsed);
+    let still_waiting = sim.vehicles().find(|v| v.id == partial.id).unwrap();
+    assert_eq!(partial.distance, still_waiting.distance);
+    assert_eq!(partial.turn_fraction, still_waiting.turn_fraction);
+    assert_eq!(sim.works(), Works::Clearing);
+}

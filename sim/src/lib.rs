@@ -416,7 +416,9 @@ impl Sim {
                 }
             } else if self.vehicles[0]
                 .iter()
-                .all(|v| v.distance >= line || v.distance + v.length <= lane)
+                // The old taper is repainted, too. Changing its lateral
+                // offset under a stopped vehicle would move it sideways.
+                .all(|v| v.distance >= line || v.distance + v.length <= lane - m.taper_m)
             {
                 self.marking_ticks = self.limits().marking_seconds * HZ;
             }
