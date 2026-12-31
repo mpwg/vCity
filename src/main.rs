@@ -322,17 +322,7 @@ impl ApplicationHandler for App {
                 if let Some(Drag::Pan(start)) = self.drag.take()
                     && start.distance(self.cursor) < 4.
                 {
-                    let p = game.cam.ground(screen, self.cursor);
-                    let r = &game.view.road;
-                    if p.x.abs() < r.halt_x
-                        && (-r.halt_z..r.halt_z + game.game.sim.limits().max_lane as f32)
-                            .contains(&p.z)
-                    {
-                        game.panel = true;
-                        if !game.above {
-                            game.command(Action::Above);
-                        }
-                    }
+                    game.tap_map(screen, self.cursor);
                 }
             }
             WindowEvent::MouseWheel { delta, .. } if self.hits.at(self.cursor).is_none() => {

@@ -116,6 +116,19 @@ impl Session {
         self.transition = None;
         self.above = false;
     }
+    pub fn tap_map(&mut self, screen: Vec2, pos: Vec2) {
+        let p = self.cam.ground(screen, pos);
+        let r = &self.view.road;
+        if p.x.abs() < r.halt_x
+            && (-r.halt_z..r.halt_z + self.game.sim.limits().max_lane as f32).contains(&p.z)
+        {
+            self.panel = true;
+            if !self.above {
+                self.command(Action::Above);
+            }
+        }
+    }
+
     pub fn drag_lane(&mut self, screen: Vec2, pixel: Vec2) {
         let r = &self.view.road;
         let limits = self.game.sim.limits();
@@ -209,5 +222,19 @@ mod tests {
         assert_eq!(s.game.sim.budget(), remaining);
         s.command(Action::Restart);
         assert_eq!(s.game.sim.plan(), old);
+    }
+
+    #[test]
+    fn tap_selects_the_same_junction_on_desktop_and_tablet() {
+        let view = View::parse(include_str!("../assets/bridge.json")).unwrap();
+        let sim = Sim::new(include_str!("../assets/traffic.json")).unwrap();
+        let mut s = Session::new(view, sim);
+        let screen = Vec2::from(s.view.ui.window);
+        s.command(Action::Panel);
+        s.tap_map(screen, s.cam.project(screen, glam::Vec3::ZERO));
+        assert!(s.panel && s.above);
+        s.command(Action::Panel);
+        s.tap_map(screen, Vec2::ZERO);
+        assert!(!s.panel);
     }
 }
