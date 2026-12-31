@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "units": "m",
+  "seed": 43129,
+  "world": {
+    "extent": [250, 245],
+    "ground": -0.04,
+    "soil": "bdb7aa",
+    "thickness": 6,
+    "street_limits": [9,8],
+    "river": {
+      "north": -83, "south": -42, "level": -4,
+      "water": "468994",
+      "ripples": 750, "length": [0.8, 6.5], "width": [0.1, 0.38], "skin": 0.012,
+      "tones": ["54959e", "52919b", "64a2a4", "40828e", "3e808c", "41838d"]
+    }
+  }
+}
