@@ -103,16 +103,22 @@ impl City {
             {
                 return Err(format!("invalid dimensions or styles in block {index}"));
             }
+            let palette = styles
+                .iter()
+                .map(|name| {
+                    let style = a
+                        .styles
+                        .get(name)
+                        .ok_or_else(|| format!("unknown style '{name}' in block {index}"))?;
+                    if style.4 == 0 || style.4 > 32 || !style.6.is_finite() || style.6 <= 0. {
+                        return Err(format!("invalid height for '{name}' in block {index}"));
+                    }
+                    Ok(style)
+                })
+                .collect::<Result<Vec<_>, String>>()?;
             let start = out.len();
             for i in 0..*count {
-                let name = &styles[usize::from(i) % styles.len()];
-                let style = a
-                    .styles
-                    .get(name)
-                    .ok_or_else(|| format!("unknown style '{name}' in block {index}"))?;
-                if style.4 == 0 || style.4 > 32 || !style.6.is_finite() || style.6 <= 0. {
-                    return Err(format!("invalid height for '{name}' in block {index}"));
-                }
+                let style = palette[usize::from(i) % palette.len()];
                 let house = House {
                     city: self,
                     frame: frame.at([(f32::from(i) + 0.5) * pitch, 0., 0.]),

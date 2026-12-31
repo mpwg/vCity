@@ -289,3 +289,30 @@ fn the_avenues_remain_clear_of_tree_crowns() {
         );
     }
 }
+
+#[test]
+fn rejects_coordinates_that_overflow_the_renderers_float_format() {
+    let mut city = plan();
+    city["world"]["extent"][0] = json!(1e50);
+    let result = build(&city.to_string());
+    assert!(result.is_err(), "width overflows a 32-bit position");
+}
+
+#[test]
+fn rejects_missing_style_references_even_in_a_short_block() {
+    let mut city = plan();
+    city["blocks"][0][4] = json!(1);
+    city["blocks"][0][6] = json!(["wheat", "missing_style"]);
+    let error = build(&city.to_string()).expect_err("broken style reference");
+    assert!(error.contains("missing_style"));
+}
+
+#[test]
+fn rejects_empty_or_zero_spacing_rows_instead_of_stacking_duplicates() {
+    for index in [4, 5] {
+        let mut city = plan();
+        city["rows"][0][index] = json!(0);
+        let error = build(&city.to_string()).expect_err("invalid model row");
+        assert!(error.contains("row"));
+    }
+}

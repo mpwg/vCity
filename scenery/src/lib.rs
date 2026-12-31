@@ -35,8 +35,11 @@ impl TryFrom<String> for Paint {
     type Error = String;
 
     fn try_from(value: String) -> Result<Self, String> {
-        if value.len() == 6 && value.bytes().all(|c| c.is_ascii_hexdigit()) {
-            return Ok(Self(u32::from_str_radix(&value, 16).unwrap()));
+        if value.len() == 6
+            && !value.starts_with('+')
+            && let Ok(rgb) = u32::from_str_radix(&value, 16)
+        {
+            return Ok(Self(rgb));
         }
         Err(format!("invalid RGB paint '{value}'"))
     }
@@ -97,11 +100,13 @@ impl World {
         let [x_limit, z_limit] = self.street_limits;
         let r = &self.river;
         if !(x > x_limit
+            && (2. * x).is_finite()
+            && (2. * z).is_finite()
             && z > z_limit
             && x_limit > 0.
             && z_limit > 0.
             && self.thickness > 0.
-            && self.ground.is_finite())
+            && (self.ground - self.thickness).is_finite())
         {
             return Err("invalid world dimensions".into());
         }
@@ -111,6 +116,7 @@ impl World {
             && r.level < self.ground
             && r.level > self.ground - self.thickness
             && r.skin > 0.
+            && r.skin.is_finite()
             && !r.tones.is_empty()
             && r.length[0] > 0.
             && r.length[0] <= r.length[1]
@@ -242,6 +248,9 @@ impl City {
             }
         }
         for Row(name, origin, angle, scale, count, spacing) in &self.rows {
+            if *count == 0 || !spacing.is_finite() || *spacing <= 0. {
+                return Err(format!("invalid spacing or count for row '{name}'"));
+            }
             let frame = Frame {
                 origin: *origin,
                 yaw: angle.to_radians(),
