@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "duration_seconds": 1800,
+  "initial": {
+    "plan": { "green": 11, "lane": 42 },
+    "budget": 12000,
+    "south": ["left", "left", "left", "left", "left", "left", "left", "left", "left", "bus", "straight", "left", "straight"],
+    "north": 4,
+    "east": 6,
+    "west": 4,
+    "bus_people": 47
+  },
+  "limits": {
+    "min_green": 8,
+    "max_green": 19,
+    "cycle": 70,
+    "max_lane": 66,
+    "lane_step": 6,
+    "cost_per_step": 3000,
+    "marking_seconds": 12
+  },
+  "straight_seconds": 19,
+  "clearance_seconds": 3,
+  "motion": {
+    "approach_m": 130.0,
+    "exit_m": 140.0,
+    "taper_m": 9.0,
+    "car_m": 4.4,
+    "bus_m": 12.0,
+    "gap_m": 1.6,
+    "speed_mps": 11.0,
+    "turn_mps": 8.0,
+    "accel_mps2": 2.4,
+    "braking_mps2": 3.2,
+    "following_seconds": 1.15,
+    "waiting_mps": 0.5
+  },
+  "demand": [
+    { "kind": "left", "start_ds": 23, "headways_ds": [37, 41, 75, 193, 126, 41, 82, 244, 111, 150], "people": [1, 1, 2, 1, 1, 1, 1, 3] },
+    { "kind": "straight", "start_ds": 62, "headways_ds": [44, 56, 83, 48, 116, 45, 61, 59], "people": [1, 1, 2, 1, 1] },
+    { "kind": "bus", "start_ds": 994, "headways_ds": [1190, 1230, 1180], "people": [45, 37, 41, 52, 48, 35] },
+    { "kind": "north_south", "start_ds": 9, "headways_ds": [93, 71, 163, 46, 187, 98, 108], "people": [1, 1, 2, 1] },
+    { "kind": "east_west", "start_ds": 11, "headways_ds": [22, 47, 35, 30, 56, 41, 27, 64], "people": [2, 1, 1, 2, 1, 1] },
+    { "kind": "west_east", "start_ds": 33, "headways_ds": [47, 35, 59, 22, 24, 63, 42], "people": [1, 1, 1, 2] }
+  ]
+}
