@@ -2,7 +2,9 @@
 
 use std::{env, fs, path::Path, process::Command};
 
-type Result = std::result::Result<(), Box<dyn std::error::Error>>;
+mod android;
+
+type Result<T = ()> = std::result::Result<T, Box<dyn std::error::Error>>;
 
 const TARGET: &str = "aarch64-apple-darwin";
 
@@ -10,7 +12,8 @@ fn main() -> Result {
     let mut args = env::args().skip(1);
     match (args.next().as_deref(), args.next()) {
         (Some("macos"), None) => macos(),
-        _ => Err("Aufruf im Projektordner: cargo run --locked -p xtask -- macos".into()),
+        (Some("android"), None) => android::build(),
+        _ => Err("Aufruf im Projektordner: cargo run --locked -p xtask -- <macos|android>".into()),
     }
 }
 
