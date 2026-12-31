@@ -19,6 +19,7 @@ pub enum Action {
     Above,
     Zoom(f32),
     Rotate(f32),
+    Help,
     Pin,
     Panel,
     DragLane,
@@ -28,6 +29,7 @@ pub struct Session {
     pub cam: Camera,
     pub game: Game,
     pub pinned: bool,
+    pub help: bool,
     pub panel: bool,
     pub above: bool,
     transition: Option<Camera>,
@@ -39,6 +41,7 @@ impl Session {
             game: Game::new(sim, &view.ui),
             view,
             pinned: true,
+            help: false,
             panel: true,
             above: false,
             transition: None,
@@ -73,6 +76,7 @@ impl Session {
             Action::Revert => g.edit(g.sim.plan()),
             Action::Restart => {
                 g.restart();
+                self.help = false;
                 self.panel = true;
                 self.reset_camera();
             }
@@ -95,6 +99,7 @@ impl Session {
                 self.manual();
                 self.cam.orbit(Vec2::new(yaw, 0.));
             }
+            Action::Help => self.help = !self.help,
             Action::Pin => self.pinned = !self.pinned,
             Action::Panel => self.panel = !self.panel,
             Action::DragLane => {

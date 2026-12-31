@@ -86,7 +86,7 @@ impl Hud<'_> {
         if act != Block && r.contains(self.hover) {
             self.fill(r, self.ui.radius * 0.52, Color::from_white_alpha(35));
         }
-        let big = matches!(act, Lane(_) | Green(_) | Zoom(_) | Panel);
+        let big = matches!(act, Lane(_) | Green(_) | Zoom(_) | Panel | Help);
         self.text(
             r.center(),
             Align2::CENTER_CENTER,
@@ -289,13 +289,59 @@ impl Hud<'_> {
             WHITE,
             Color::TRANSPARENT,
         );
-        self.left(
-            m + g,
-            y - h * 0.45,
-            12.,
-            format!("vCity   {}", env!("CARGO_PKG_VERSION")),
-            WHITE,
+        if s.game.sim.finished() {
+            return;
+        }
+        let help = rect(restart.right() + g, y, h, h);
+        self.card(help);
+        self.btn(
+            help.shrink(5.),
+            if s.help { "×" } else { "?" },
+            Help,
+            if s.help { SUN } else { WHITE },
+            Color::TRANSPARENT,
         );
+        if s.help {
+            self.help(y - g);
+        }
+    }
+
+    fn help(&mut self, bottom: f32) {
+        let u = self.ui;
+        let m = u.margin;
+        let rows = [
+            ("Karte bewegen", "Ziehen"),
+            ("Drehen & neigen", "Rechts ziehen"),
+            ("Zoom", "Scrollen"),
+            ("Spurlänge", "←   →"),
+            ("Grünzeit", "↓   ↑"),
+            ("Übernehmen", "Enter"),
+            ("Verwerfen", "Esc"),
+            ("Pause", "Leertaste"),
+            ("Vollbild", "F"),
+        ];
+        let spacing = u.row * 0.54;
+        let height = m * 5. + spacing * rows.len() as f32;
+        let panel = rect(m, bottom - height, u.width * 0.85, height);
+        self.card(panel);
+        let x = panel.left() + m;
+        let y = panel.top() + m;
+        let z = panel.right() - m;
+        self.left(x, y + 3., 15., "Morgenspitze", SUN);
+        self.right(
+            z,
+            y + 3.,
+            12.,
+            concat!("vCity  ", env!("CARGO_PKG_VERSION")),
+            MUTED,
+        );
+        self.left(x, y + 26., 14., "Bring bis 08:00 möglichst viele", WHITE);
+        self.left(x, y + 44., 14., "Menschen ans Ziel.", WHITE);
+        for (i, (name, shortcut)) in rows.into_iter().enumerate() {
+            let at = y + 72. + i as f32 * spacing;
+            self.left(x, at, u.unit, name, MUTED);
+            self.right(z, at, u.unit, shortcut, WHITE);
+        }
     }
     fn live(&mut self, s: &Session) {
         let u = self.ui;
@@ -677,6 +723,21 @@ mod tests {
         ] {
             check_targets(&s, size, &[Green(1), Lane(1), Play, Above, DragLane]);
         }
+    }
+
+    #[test]
+    fn help_keeps_the_clock_and_editor_live() {
+        let mut s = morning();
+        let size = Vec2::new(MIN_WIDTH, MIN_HEIGHT);
+        check_targets(&s, size, &[Help]);
+        s.command(Help);
+        s.command(Green(1));
+        s.advance(0.1);
+        assert!(s.help && s.game.sim.seconds() > 0.);
+        check_targets(&s, size, &[Help, Play, Green(1), Accept]);
+        s.command(Help);
+        assert!(!s.help);
+        assert_eq!(s.game.draft.green, s.game.sim.plan().green + 1);
     }
 
     #[test]
