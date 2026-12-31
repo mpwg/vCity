@@ -313,8 +313,8 @@ impl Hud<'_> {
             ("Karte bewegen", "Ziehen"),
             ("Drehen & neigen", "Rechts ziehen"),
             ("Zoom", "Scrollen"),
-            ("Spurlänge", "←   →"),
-            ("Grünzeit", "↓   ↑"),
+            ("Spurlänge", "Pfeil links / rechts"),
+            ("Grünzeit", "Pfeil ab / auf"),
             ("Übernehmen", "Enter"),
             ("Verwerfen", "Esc"),
             ("Pause", "Leertaste"),
@@ -712,6 +712,17 @@ mod tests {
             },
         );
         output.textures_delta.clear();
+        ctx.fonts_mut(|fonts| {
+            for clipped in &output.shapes {
+                if let egui::Shape::Text(label) = &clipped.shape {
+                    let text = label.galley.text();
+                    assert!(
+                        fonts.has_glyphs(&FontId::proportional(s.view.ui.unit), text),
+                        "Missing glyph in {text}"
+                    );
+                }
+            }
+        });
     }
 
     #[test]
