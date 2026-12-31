@@ -30,6 +30,7 @@
     "gap_m": 1.6,
     "speed_mps": 11.0,
     "turn_mps": 8.0,
+    "turn_exit_m": 35.0,
     "accel_mps2": 2.4,
     "braking_mps2": 3.2,
     "following_seconds": 1.15,

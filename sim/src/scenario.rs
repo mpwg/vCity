@@ -40,6 +40,7 @@ pub(crate) struct Motion {
     pub gap_m: f32,
     pub speed_mps: f32,
     pub turn_mps: f32,
+    pub turn_exit_m: f32,
     pub accel_mps2: f32,
     pub braking_mps2: f32,
     pub following_seconds: f32,
@@ -123,6 +124,7 @@ impl Scenario {
             m.gap_m,
             m.speed_mps,
             m.turn_mps,
+            m.turn_exit_m,
             m.accel_mps2,
             m.braking_mps2,
             m.following_seconds,
@@ -131,6 +133,7 @@ impl Scenario {
         .iter()
         .all(|n| n.is_finite() && *n > 0.)
             || m.approach_m <= l.max_lane as f32
+            || m.turn_exit_m >= m.exit_m
             || m.taper_m > plan.lane as f32
             || m.waiting_mps >= m.turn_mps.min(m.speed_mps)
         {

@@ -444,11 +444,12 @@ impl Vehicle {
         let reaction = brake * m.following_seconds;
         let safe =
             (reaction * reaction + ahead_speed * ahead_speed + 2. * brake * gap).sqrt() - reaction;
-        let desired = if self.route == Route::Left && self.distance <= lane {
-            m.turn_mps
-        } else {
-            m.speed_mps
-        };
+        let desired =
+            if self.route == Route::Left && (-m.turn_exit_m..=lane).contains(&self.distance) {
+                m.turn_mps
+            } else {
+                m.speed_mps
+            };
         self.speed = (self.speed + m.accel_mps2 * DT)
             .min(desired)
             .min(safe)

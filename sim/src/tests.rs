@@ -49,6 +49,7 @@ fn rejects_broken_assets_before_ticking() {
     for (field, invalid) in [
         ("/version", serde_json::json!(0)),
         ("/motion/gap_m", serde_json::json!(-1)),
+        ("/motion/turn_exit_m", serde_json::json!(0)),
         ("/demand/0/headways_ds/0", serde_json::json!(0)),
         ("/demand", serde_json::json!([])),
     ] {
@@ -321,4 +322,56 @@ fn no_overlap_or_missing_cars_while_traffic_passes_the_split() {
         lights = sim.lights();
         sim.tick();
     }
+}
+
+#[test]
+fn left_turners_rejoin_the_westbound_stream_without_getting_rear_ended() {
+    let mut sim = start();
+    let mut seen = false;
+    for _ in 0..3500 {
+        sim.tick();
+        let beyond_turn = -sim.scene.motion.exit_m * 0.5;
+        for v in sim
+            .vehicles()
+            .filter(|v| v.route == Route::Left && v.distance < beyond_turn)
+        {
+            for other in sim
+                .vehicles()
+                .filter(|v| v.route == Route::EastWest && v.distance < beyond_turn)
+            {
+                seen = true;
+                assert!(
+                    v.speed > sim.scene.motion.turn_mps,
+                    "turner still crawling in westbound traffic"
+                );
+                assert!(
+                    (v.distance - other.distance).abs() >= v.length + sim.scene.motion.gap_m,
+                    "at t={} {v:?} {other:?}",
+                    sim.seconds()
+                );
+            }
+        }
+    }
+    assert!(seen);
+}
+
+#[test]
+fn an_unaffordable_extension_is_rejected_even_with_a_valid_signal_change() {
+    let mut scene: serde_json::Value = serde_json::from_str(SCENE).unwrap();
+    scene["initial"]["budget"] = serde_json::json!(0);
+    let mut sim = Sim::new(&scene.to_string()).unwrap();
+    let initial = sim.active();
+    let plan = Plan {
+        green: initial.green + 1,
+        lane: sim.limits().max_lane,
+    };
+    assert!(sim.cost(plan).is_err());
+    assert!(sim.apply(plan).is_err());
+    assert_eq!(sim.plan(), initial);
+    assert_eq!(sim.budget(), 0);
+    sim.apply(Plan {
+        lane: initial.lane,
+        ..plan
+    })
+    .unwrap();
 }
